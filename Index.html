@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blackjack 22</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#0d1020;
+color:white;
+display:flex;
+justify-content:center;
+padding:20px;
+}
+
+.container{
+width:100%;
+max-width:420px;
+}
+
+.top{
+background:#161b2d;
+padding:15px;
+border-radius:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:15px;
+}
+
+.logo{
+font-size:28px;
+font-weight:bold;
+color:#8b5cf6;
+}
+
+.balance{
+font-size:20px;
+}
+
+.game{
+background:#171c2f;
+border-radius:20px;
+padding:20px;
+text-align:center;
+}
+
+.title{
+font-size:24px;
+margin-bottom:15px;
+color:#8b5cf6;
+}
+
+.cards{
+display:flex;
+justify-content:center;
+gap:10px;
+margin:15px 0;
+flex-wrap:wrap;
+}
+
+.card{
+width:55px;
+height:80px;
+background:white;
+color:black;
+border-radius:10px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:24px;
+font-weight:bold;
+}
+
+.score{
+margin-top:5px;
+color:#bbb;
+}
+
+.controls{
+margin-top:20px;
+}
+
+input{
+width:100%;
+padding:12px;
+border:none;
+border-radius:10px;
+margin-bottom:10px;
+font-size:18px;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:8px;
+border:none;
+border-radius:10px;
+background:#7c3aed;
+color:white;
+font-size:18px;
+cursor:pointer;
+}
+
+button:hover{
+opacity:0.9;
+}
+
+.action-buttons{
+display:flex;
+gap:10px;
+}
+
+.message{
+margin-top:15px;
+font-size:20px;
+font-weight:bold;
+color:#facc15;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="top">
+<div class="logo">gamblit</div>
+<div class="balance">💰 <span id="balance">1000</span></div>
+</div>
+
+<div class="game">
+
+<div class="title">BLACKJACK 22</div>
+
+<h3>Dealer</h3>
+
+<div id="dealerCards" class="cards"></div>
+<div class="score">Taškai: <span id="dealerScore">0</span></div>
+
+<br>
+
+<h3>Žaidėjas</h3>
+
+<div id="playerCards" class="cards"></div>
+<div class="score">Taškai: <span id="playerScore">0</span></div>
+
+<div class="controls">
+
+<input
+type="number"
+id="bet"
+value="10"
+min="1"
+/>
+
+<button onclick="startGame()">
+Pradėti žaidimą
+</button>
+
+<div class="action-buttons">
+<button onclick="hit()">Hit</button>
+<button onclick="stand()">Stand</button>
+</div>
+
+<div class="message" id="message"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let deck = [];
+let player = [];
+let dealer = [];
+let gameStarted = false;
+let currentBet = 0;
+
+let balance =
+parseInt(localStorage.getItem("balance")) || 1000;
+
+updateBalance();
+
+function updateBalance() {
+document.getElementById("balance").innerText = balance;
+localStorage.setItem("balance", balance);
+}
+
+function createDeck() {
+
+deck = [];
+
+const cards = [
+"A","2","3","4","5","6","7","8","9","10","J","Q","K"
+];
+
+for(let i=0;i<4;i++){
+for(let c of cards){
+deck.push(c);
+}
+}
+
+deck.sort(()=>Math.random()-0.5);
+}
+
+function drawCard(){
+return deck.pop();
+}
+
+function getValue(hand){
+
+let value = 0;
+let aces = 0;
+
+for(let card of hand){
+
+if(card==="A"){
+aces++;
+value+=11;
+}
+else if(
+card==="K" ||
+card==="Q" ||
+card==="J"
+){
+value+=10;
+}
+else{
+value+=parseInt(card);
+}
+
+}
+
+while(value>22 && aces>0){
+value-=10;
+aces--;
+}
+
+return value;
+}
+
+function render(){
+
+const dealerDiv =
+document.getElementById("dealerCards");
+
+const playerDiv =
+document.getElementById("playerCards");
+
+dealerDiv.innerHTML="";
+playerDiv.innerHTML="";
+
+dealer.forEach(card=>{
+dealerDiv.innerHTML +=
+`<div class="card">${card}</div>`;
+});
+
+player.forEach(card=>{
+playerDiv.innerHTML +=
+`<div class="card">${card}</div>`;
+});
+
+document.getElementById(
+"dealerScore"
+).innerText = getValue(dealer);
+
+document.getElementById(
+"playerScore"
+).innerText = getValue(player);
+
+}
+
+function startGame(){
+
+let bet =
+parseInt(document.getElementById("bet").value);
+
+if(bet > balance){
+alert("Nepakanka balanso");
+return;
+}
+
+if(bet <= 0){
+return;
+}
+
+currentBet = bet;
+
+document.getElementById("message").innerText="";
+
+createDeck();
+
+player = [
+drawCard(),
+drawCard()
+];
+
+dealer = [
+drawCard(),
+drawCard()
+];
+
+gameStarted = true;
+
+render();
+
+if(getValue(player) === 21){
+blackjackWin();
+}
+
+}
+
+function blackjackWin(){
+
+balance += Math.floor(currentBet * 1.5);
+
+updateBalance();
+
+document.getElementById("message")
+.innerText = "BLACKJACK! +"+Math.floor(currentBet*1.5);
+
+gameStarted = false;
+}
+
+function hit(){
+
+if(!gameStarted) return;
+
+player.push(drawCard());
+
+render();
+
+if(getValue(player) > 22){
+
+balance -= currentBet;
+
+updateBalance();
+
+document.getElementById("message")
+.innerText = "Pralaimėjai!";
+
+gameStarted = false;
+}
+}
+
+function stand(){
+
+if(!gameStarted) return;
+
+while(getValue(dealer) < 17){
+dealer.push(drawCard());
+}
+
+render();
+
+let p = getValue(player);
+let d = getValue(dealer);
+
+if(d > 22 || p > d){
+
+balance += currentBet;
+
+document.getElementById("message")
+.innerText = "Laimėjai!";
+}
+else if(p < d){
+
+balance -= currentBet;
+
+document.getElementById("message")
+.innerText = "Pralaimėjai!";
+}
+else{
+
+document.getElementById("message")
+.innerText = "Lygiosios";
+}
+
+updateBalance();
+
+gameStarted = false;
+}
+
+</script>
+
+</body>
+</html>
